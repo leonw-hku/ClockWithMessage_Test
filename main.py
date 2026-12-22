@@ -257,3 +257,6 @@ with tab_display:
     """
 
     st.components.v1.html(html_code, height=600)
+
+time.sleep(SYNC_INTERVAL_SECONDS)
+st.rerun()
