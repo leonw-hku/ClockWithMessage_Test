@@ -33,7 +33,7 @@ st.markdown("""
 """, unsafe_allow_html=True)
 
 SETTINGS_FILE = "settings.json"
-SYNC_INTERVAL_SECONDS = 5  # 15 minutes
+SYNC_INTERVAL_SECONDS = 5
 
 DEFAULT_FONTS = {
     "date": "min(15vw, 15vh)",
@@ -64,7 +64,7 @@ def _write_settings_atomic(data: dict) -> None:
 
 @st.cache_data(ttl=SYNC_INTERVAL_SECONDS, show_spinner=False)
 def load_settings(bucket: int) -> dict:
-    """Reads settings.json at most once every 15 minutes per worker."""
+    
     if not os.path.exists(SETTINGS_FILE):
         _write_settings_atomic(DEFAULT_SETTINGS)
         return {
@@ -154,7 +154,7 @@ with tab_settings:
             save_settings(new_settings)
             st.rerun()
 
-    st.caption(f"Sync window: every 15 minutes (bucket #{bucket}).")
+    st.caption(f"Sync window: every 5 seconds (bucket #{bucket}).")
 
 # --- 2. DISPLAY TAB ---
 with tab_display:
