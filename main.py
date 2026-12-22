@@ -41,9 +41,17 @@ DEFAULT_FONTS = {
     "msg": "min(8vw, 10vh)",
 }
 
+DEFAULT_COLORS = {
+    "clock_bg": "#000000",
+    "clock_fg": "#ffffff",
+    "msg_bg": "#000000",
+    "msg_fg": "#ff8c00",
+}
+
 DEFAULT_SETTINGS = {
     "message": "Lab Open",
     "fonts": DEFAULT_FONTS,
+    "colors": DEFAULT_COLORS,
 }
 
 
@@ -59,25 +67,33 @@ def load_settings(bucket: int) -> dict:
     """Reads settings.json at most once every 15 minutes per worker."""
     if not os.path.exists(SETTINGS_FILE):
         _write_settings_atomic(DEFAULT_SETTINGS)
-        return DEFAULT_SETTINGS.copy()
+        return {
+            "message": DEFAULT_SETTINGS["message"],
+            "fonts": DEFAULT_FONTS.copy(),
+            "colors": DEFAULT_COLORS.copy(),
+        }
 
     with open(SETTINGS_FILE, "r", encoding="utf-8") as f:
         data = json.load(f)
 
     if not isinstance(data, dict):
-        data = DEFAULT_SETTINGS.copy()
+        data = {}
 
     fonts = data.get("fonts")
-    if not isinstance(fonts, dict):
-        fonts = DEFAULT_FONTS.copy()
-    else:
-        fonts = {**DEFAULT_FONTS, **fonts}
+    merged_fonts = {**DEFAULT_FONTS, **(fonts if isinstance(fonts, dict) else {})}
+
+    colors = data.get("colors")
+    merged_colors = {**DEFAULT_COLORS, **(colors if isinstance(colors, dict) else {})}
 
     message = data.get("message", DEFAULT_SETTINGS["message"])
     if not isinstance(message, str):
         message = DEFAULT_SETTINGS["message"]
 
-    return {"message": message, "fonts": fonts}
+    return {
+        "message": message,
+        "fonts": merged_fonts,
+        "colors": merged_colors,
+    }
 
 
 def save_settings(data: dict) -> None:
@@ -96,13 +112,14 @@ bucket = current_15m_bucket()
 current_settings = load_settings(bucket)
 current_message = current_settings["message"]
 current_fonts = current_settings["fonts"]
+current_colors = current_settings["colors"]
 
 # --- 1. SETTINGS TAB ---
 with tab_settings:
     with st.form("settings_form"):
         st.subheader("1. Lab Message")
         message_input = st.text_input(
-            "Single-line message (displayed in orange on black)",
+            "Single-line message",
             value=current_message,
         )
 
@@ -112,13 +129,26 @@ with tab_settings:
         time_font = font_cols[1].text_input("Time Font Size", value=current_fonts["time"])
         msg_font = font_cols[2].text_input("Message Font Size", value=current_fonts["msg"])
 
-        if st.form_submit_button("💾 Save Message"):
+        st.subheader("3. Colors")
+        color_cols = st.columns(4)
+        clock_bg = color_cols[0].color_picker("Clock Background", value=current_colors["clock_bg"])
+        clock_fg = color_cols[1].color_picker("Clock Text", value=current_colors["clock_fg"])
+        msg_bg = color_cols[2].color_picker("Message Background", value=current_colors["msg_bg"])
+        msg_fg = color_cols[3].color_picker("Message Text", value=current_colors["msg_fg"])
+
+        if st.form_submit_button("💾 Save Settings"):
             new_settings = {
                 "message": message_input.strip(),
                 "fonts": {
                     "date": date_font.strip() or DEFAULT_FONTS["date"],
                     "time": time_font.strip() or DEFAULT_FONTS["time"],
                     "msg": msg_font.strip() or DEFAULT_FONTS["msg"],
+                },
+                "colors": {
+                    "clock_bg": clock_bg,
+                    "clock_fg": clock_fg,
+                    "msg_bg": msg_bg,
+                    "msg_fg": msg_fg,
                 },
             }
             save_settings(new_settings)
@@ -142,18 +172,17 @@ with tab_display:
                 margin: 0; padding: 0;
                 width: 100%; height: 100%;
                 font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-                background-color: #000000;
-                color: #ffffff;
+                background-color: {current_colors["clock_bg"]};
                 display: flex;
                 flex-direction: column;
-                justify-content: center;
-                align-items: center;
                 overflow: hidden;
             }}
 
             #content {{
                 flex: 1;
                 width: 100%;
+                background-color: {current_colors["clock_bg"]};
+                color: {current_colors["clock_fg"]};
                 display: flex;
                 flex-direction: column;
                 justify-content: center;
@@ -179,8 +208,8 @@ with tab_display:
 
             #msg-bar {{
                 width: 100%;
-                background-color: #000000;
-                color: #ff8c00;
+                background-color: {current_colors["msg_bg"]};
+                color: {current_colors["msg_fg"]};
                 font-size: {current_fonts["msg"]};
                 font-weight: 700;
                 padding: 2vh 3vw;
@@ -188,7 +217,7 @@ with tab_display:
                 white-space: nowrap;
                 overflow: hidden;
                 text-overflow: ellipsis;
-                border-top: 1px solid rgba(255, 140, 0, 0.25);
+                border-top: 1px solid rgba(255, 255, 255, 0.12);
             }}
         </style>
     </head>
