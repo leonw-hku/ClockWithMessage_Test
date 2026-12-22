@@ -33,7 +33,7 @@ st.markdown("""
 """, unsafe_allow_html=True)
 
 SETTINGS_FILE = "settings.json"
-SYNC_INTERVAL_SECONDS = 900  # 15 minutes
+SYNC_INTERVAL_SECONDS = 60  # 15 minutes
 
 DEFAULT_FONTS = {
     "date": "min(15vw, 15vh)",
